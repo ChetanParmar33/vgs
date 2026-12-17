@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<!-- Scenario tests. Run: cp ui-test.html public/ ; open http://localhost:8888/ui-test.html under `netlify dev` ; then rm public/ui-test.html (never deploy it). Uses and cleans up bookings with phone 70000000xx. -->
+<meta charset="utf-8">
+<title>UI test</title>
+<iframe id="app" src="/" style="width:390px;height:844px;border:0"></iframe>
+<pre id="out">RUNNING</pre>
+<script type="module">
+const out = [];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms = 5000) {
+  const t = Date.now();
+  while (Date.now() - t < ms) { try { const v = fn(); if (v) return v; } catch {} await sleep(40); }
+  throw Error('timeout waiting');
+}
+const ok = (c, m) => { if (!c) throw Error(m); };
+async function test(name, fn) {
+  try { await fn(); out.push('PASS ' + name); } catch (e) { out.push('FAIL ' + name + ' :: ' + e.message); }
+  document.getElementById('out').textContent = 'PARTIAL\n' + out.join('\n');
+}
+const api = (body) => fetch('/api/bookings', body
+  ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }).then((r) => r.json());
+const P = (n) => '70000000' + String(n).padStart(2, '0');
+const T = '2026-12-24';
+const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
+async function cleanup() {
+  for (const b of await api()) if (/^70000000\d\d$/.test(b.phone)) await api({ action: 'delete', id: b.id });
+}
+
+await cleanup();
+const app = document.getElementById('app');
+await new Promise((r) => (app.contentDocument?.readyState === 'complete' ? r() : (app.onload = r)));
+const W = app.contentWindow, D = app.contentDocument;
+const $ = (s) => D.querySelector(s);
+await until(() => $('#sync').textContent.startsWith('Synced'));
+D.dispatchEvent(new W.Event('visibilitychange')); await sleep(500); // reload after cleanup
+
+let posts = 0;
+const realFetch = W.fetch.bind(W);
+W.fetch = (u, o) => { if (o?.method === 'POST') posts++; return realFetch(u, o); };
+W.confirm = () => true;
+
+const F = () => $('#form').elements;
+function set(k, v) {
+  const el = F()[k];
+  el.value = v;
+  const t = el instanceof W.RadioNodeList ? D.querySelector(`#form [name="${k}"]:checked`) : el;
+  t.dispatchEvent(new W.Event('input', { bubbles: true }));
+  t.dispatchEvent(new W.Event('change', { bubbles: true }));
+}
+const fill = (o) => { for (const [k, v] of Object.entries(o)) set(k, v); };
+const closeDlg = () => { if ($('#dlg').open) $('#close').click(); };
+async function openSlot(t) { closeDlg(); $(`#slots [data-start="${t}"]`).click(); await sleep(30); ok($('#dlg').open, 'form did not open at ' + t); }
+async function save() { $('#save').click(); await sleep(60); await until(() => !$('#save').disabled); await sleep(30); }
+const errFor = (k) => {
+  const el = F()[k];
+  const box = el instanceof W.RadioNodeList ? el[0].closest('fieldset') : el.closest('.f');
+  return box.querySelector('.ferr')?.textContent || '';
+};
+const allErrs = () => [...D.querySelectorAll('.ferr')].map((e) => e.textContent).join(' | ') + ' / hint: ' + $('#hint').textContent + ' / err: ' + $('#err').textContent;
+const cardByName = (n) => [...D.querySelectorAll('#list .bk')].find((c) => c.querySelector('h4').textContent === n);
+const editByName = (n) => { closeDlg(); cardByName(n).querySelector('[data-edit]').click(); };
+const valid = (n, extra = {}) => ({ name: 'T ' + n, phone: P(n), screens: '1', players: '1', payment: 'Pending', pending: '100', ...extra });
+
+// ---------------- scenarios ----------------
+await test('API: wrong method → 405; broken JSON → 400 with field errors', async () => {
+  ok((await fetch('/api/bookings', { method: 'PUT' })).status === 405, 'PUT not 405');
+  const r = await fetch('/api/bookings', { method: 'POST', body: '{bad' });
+  const j = await r.json();
+  ok(r.status === 400 && j.errors?.name && j.errors?.phone, JSON.stringify(j));
+});
+
+await test('page loads: 9 days, 12 hour rows, 24 slots, today selected', async () => {
+  ok(D.querySelectorAll('.day').length === 9, 'days');
+  ok(D.querySelectorAll('#slots .row').length === 12, 'rows');
+  ok(D.querySelectorAll('#slots .cell').length === 24, 'cells');
+  ok($('[data-day="2026-12-17"]').getAttribute('aria-pressed') === 'true', 'today not selected');
+});
+
+await test('pick 24 Dec: empty state, all slots free', async () => {
+  $(`[data-day="${T}"]`).click();
+  ok($('#dayTitle').textContent.includes('24'), $('#dayTitle').textContent);
+  ok($('#list .empty'), 'no empty state');
+  ok(!D.querySelector('#slots .cell.full'), 'some slot full');
+});
+
+await test('tap 3 PM: form prefilled 3–4 PM on 24 Dec, Pending shows only pending box', async () => {
+  await openSlot('15:00');
+  const f = F();
+  ok(f.start.value === '15:00' && f.end.value === '16:00' && f.date.value === T, `${f.start.value} ${f.end.value} ${f.date.value}`);
+  ok($('#title').textContent === 'New booking' && $('#del').hidden, 'title/delete');
+  ok($('#advBox').hidden && !$('#dueBox').hidden, 'payment boxes');
+});
+
+await test('Save on empty form: errors under fields, focus Name, nothing sent', async () => {
+  const before = posts;
+  $('#save').click(); await sleep(60);
+  ok(posts === before, 'request was sent');
+  ok(errFor('name') === 'Enter the customer name', 'name: ' + errFor('name'));
+  ok(errFor('phone') === 'Enter a valid 10-digit mobile number', 'phone: ' + errFor('phone'));
+  ok(errFor('pending') === 'Enter the pending amount', 'pending: ' + errFor('pending'));
+  ok(D.activeElement === F().name, 'focus on ' + D.activeElement?.name);
+});
+
+await test('errors clear as fields are fixed; +91 number accepted', async () => {
+  set('name', 'T Asha'); ok(!errFor('name'), 'name error stayed');
+  set('phone', '12345'); ok(errFor('phone'), 'no error for 12345');
+  set('phone', '5876543210'); ok(errFor('phone'), 'no error for number starting 5');
+  set('phone', '+91 70000 00001'); ok(!errFor('phone'), 'error for +91 number');
+});
+
+await test('fresh form: no error while typing, error after leaving field', async () => {
+  await openSlot('15:00');
+  const n = F().name;
+  n.value = 'A'; n.dispatchEvent(new W.Event('input', { bubbles: true }));
+  ok(!errFor('name'), 'error while typing');
+  n.dispatchEvent(new W.Event('change', { bubbles: true }));
+  ok(errFor('name') === 'Enter the customer name', 'after leave: ' + errFor('name'));
+});
+
+await test('payment options toggle the right amount boxes', async () => {
+  set('payment', 'Pending');
+  ok($('#advBox').hidden && !$('#dueBox').hidden && F().advance.disabled && !F().pending.disabled, 'Pending');
+  set('payment', 'Advance');
+  ok(!$('#advBox').hidden && !$('#dueBox').hidden && $('#advLabel').textContent.startsWith('Advance'), 'Advance');
+  set('payment', 'Full Paid');
+  ok(!$('#advBox').hidden && $('#dueBox').hidden && F().pending.disabled && $('#advLabel').textContent.startsWith('Paid'), 'Full Paid');
+});
+
+await test('save Pending booking: 2 screens 3–4 PM → card, toast, board, stored phone', async () => {
+  await openSlot('15:00');
+  fill({ ...valid(1), name: 'T Asha', phone: '+91 70000 00001', screens: '2', players: '3', pending: '400' });
+  await save();
+  ok(!$('#dlg').open, 'not saved: ' + allErrs());
+  ok($('#toast').textContent === 'Booking saved', 'toast ' + $('#toast').textContent);
+  ok(cardByName('T Asha'), 'no card');
+  ok($('[data-start="15:00"] .n').textContent === '2 free', 'board ' + $('[data-start="15:00"] .n').textContent);
+  const rec = (await api()).find((b) => b.name === 'T Asha');
+  ok(rec?.phone === '7000000001' && rec.advance === 0 && rec.pending === 400, JSON.stringify(rec));
+});
+
+await test('over capacity: live red hint, Save jumps to Screens, 2 screens then saves', async () => {
+  await openSlot('15:00');
+  fill(valid(2, { screens: '3', players: '3' }));
+  ok($('#hint').classList.contains('bad') && $('#hint').textContent === 'Only 2 of 4 screens free at 3:00 PM', $('#hint').textContent);
+  const before = posts;
+  $('#save').click(); await sleep(60);
+  ok(posts === before, 'request was sent');
+  ok(D.activeElement?.name === 'screens', 'focus on ' + D.activeElement?.name);
+  set('screens', '2');
+  ok(!$('#hint').classList.contains('bad'), 'hint still red');
+  await save();
+  ok(!$('#dlg').open, 'not saved: ' + allErrs());
+  ok($('[data-start="15:00"]').disabled && $('[data-start="15:30"]').disabled, 'slot not shown full');
+});
+
+await test('full slot cannot be tapped', async () => {
+  closeDlg();
+  $('[data-start="15:00"]').click(); await sleep(30);
+  ok(!$('#dlg').open, 'form opened on full slot');
+});
+
+await test('back-to-back booking allowed (4 screens 4–5 PM right after 3–4 PM)', async () => {
+  await openSlot('16:00');
+  fill(valid(3, { screens: '4', players: '8' }));
+  await save();
+  ok(!$('#dlg').open, 'not saved: ' + allErrs());
+});
+
+await test('players limit follows screens (4 per screen)', async () => {
+  await openSlot('18:00');
+  set('screens', '1'); set('players', '5');
+  ok(errFor('players') === 'Max 4 players on 1 screen (4 per screen)', errFor('players'));
+  set('screens', '2');
+  ok(!errFor('players'), 'error stayed with 2 screens');
+  set('players', '0');
+  ok(errFor('players') === 'Enter the number of players', errFor('players'));
+});
+
+await test('changing From pushes To; To before From shows error', async () => {
+  set('start', '20:00');
+  ok(F().end.value === '21:00', 'end ' + F().end.value);
+  set('end', '19:00');
+  ok(errFor('end') === '"To" must be after "From"', 'end: ' + errFor('end'));
+  ok($('#hint').textContent === '', 'hint ' + $('#hint').textContent);
+  set('start', '22:30');
+  ok(F().end.value === '23:00', 'last slot end ' + F().end.value);
+});
+
+await test('edit: prefilled; switching to Advance requires advance amount', async () => {
+  editByName('T Asha');
+  ok($('#title').textContent === 'Edit booking' && !$('#del').hidden, 'edit mode');
+  ok(F().name.value === 'T Asha' && F().pending.value === '400' && F().screens.value === '2' && F().players.value === '3', 'prefill');
+  ok($('#hint').textContent === '2 of 4 screens free for this time', 'own screens counted twice? ' + $('#hint').textContent);
+  set('payment', 'Advance');
+  await save();
+  ok($('#dlg').open && errFor('advance') === 'Enter the advance amount', 'advance: ' + errFor('advance'));
+  ok(D.activeElement?.name === 'advance', 'focus on ' + D.activeElement?.name);
+  set('advance', '200');
+  await save();
+  ok(!$('#dlg').open, 'not saved: ' + allErrs());
+  const t = cardByName('T Asha').textContent;
+  ok(t.includes('₹200 advance') && t.includes('₹400 pending'), t);
+});
+
+await test('amount validation: decimals, negative, too big', async () => {
+  editByName('T Asha');
+  set('advance', '12.5'); ok(errFor('advance') === 'Enter the amount in whole rupees', errFor('advance'));
+  set('advance', '-5'); ok(errFor('advance') === 'Enter the amount in whole rupees', errFor('advance'));
+  set('advance', '200000'); ok(errFor('advance') === 'Amount looks too big', errFor('advance'));
+  closeDlg();
+});
+
+await test('Full Paid: paid amount required; pending cleared on save', async () => {
+  editByName('T Asha');
+  set('payment', 'Full Paid'); set('advance', '');
+  await save();
+  ok(errFor('advance') === 'Enter the amount paid', 'advance: ' + errFor('advance'));
+  set('advance', '600');
+  await save();
+  ok(!$('#dlg').open, 'not saved: ' + allErrs());
+  ok(cardByName('T Asha').textContent.includes('Fully paid ₹600'), cardByName('T Asha').textContent);
+  const rec = (await api()).find((b) => b.name === 'T Asha');
+  ok(rec.pending === 0 && rec.advance === 600 && rec.payment === 'Full Paid', JSON.stringify(rec));
+});
+
+await test('cancel frees screens; un-cancel blocked once slot is taken', async () => {
+  editByName('T 3'); set('status', 'Cancelled'); await save();
+  ok(!$('#dlg').open, 'cancel not saved: ' + allErrs());
+  ok(cardByName('T 3').classList.contains('st-Cancelled'), 'card not dimmed');
+  ok($('[data-start="16:00"] .n').textContent === '4 free', 'board ' + $('[data-start="16:00"] .n').textContent);
+  await openSlot('16:00'); fill(valid(4)); await save();
+  ok(!$('#dlg').open, 'T 4 not saved: ' + allErrs());
+  editByName('T 3'); set('status', 'Booked');
+  ok($('#hint').textContent === 'Only 3 of 4 screens free at 4:00 PM', $('#hint').textContent);
+  await save();
+  ok($('#dlg').open && D.activeElement?.name === 'screens', 'not blocked / focus ' + D.activeElement?.name);
+  closeDlg();
+});
+
+await test('delete booking (after confirm)', async () => {
+  editByName('T 4'); $('#del').click();
+  await until(() => !$('#dlg').open);
+  ok(!cardByName('T 4'), 'card still there');
+  ok($('#toast').textContent === 'Booking deleted', 'toast ' + $('#toast').textContent);
+});
+
+await test('moving booking to 25 Dec switches the view to 25 Dec', async () => {
+  editByName('T 2'); set('date', '2026-12-25'); await save();
+  ok(!$('#dlg').open, 'not saved: ' + allErrs());
+  ok($('[data-day="2026-12-25"]').getAttribute('aria-pressed') === 'true' && cardByName('T 2'), 'not on 25th');
+  $(`[data-day="${T}"]`).click();
+});
+
+await test('HTML in name is shown as plain text (no script runs)', async () => {
+  const evil = '<img src=x onerror="window.__x=1">Evil';
+  await openSlot('20:00'); fill(valid(5, { name: evil })); await save();
+  ok(!$('#dlg').open, 'not saved: ' + allErrs());
+  await sleep(100);
+  ok(cardByName(evil) && !D.querySelector('#list img') && !W.__x, 'not escaped');
+});
+
+await test('closing the form clears old errors', async () => {
+  await openSlot('21:00'); await save();
+  ok(D.querySelectorAll('.ferr').length > 0, 'no errors shown');
+  closeDlg(); await openSlot('21:00');
+  ok(D.querySelectorAll('.ferr').length === 0 && !$('#err').textContent, 'old errors still visible');
+  closeDlg();
+});
+
+await test('double-tap Save creates only one booking', async () => {
+  await openSlot('21:00'); fill(valid(6));
+  $('#save').click(); $('#save').click();
+  await until(() => !$('#dlg').open); await sleep(200);
+  ok((await api()).filter((b) => b.phone === P(6)).length === 1, 'duplicate booking');
+});
+
+await test('another device takes a screen while form is open → error on Screens', async () => {
+  await openSlot('18:00'); fill(valid(7, { screens: '4', players: '4' }));
+  ok(!$('#hint').classList.contains('bad'), 'looked full before');
+  await api({ booking: { ...valid(8), date: T, start: '18:00', end: '19:00' } });
+  await save();
+  ok($('#dlg').open, 'saved over capacity!');
+  ok($('#hint').textContent === 'Only 3 of 4 screens free at 6:00 PM' && D.activeElement?.name === 'screens', allErrs() + ' focus ' + D.activeElement?.name);
+  closeDlg();
+});
+
+await test('booking deleted on another device → clear message on save', async () => {
+  editByName('T 6');
+  const id = (await api()).find((b) => b.phone === P(6)).id;
+  await api({ action: 'delete', id });
+  await save();
+  ok($('#err').textContent === 'This booking was deleted on another device', $('#err').textContent);
+  closeDlg();
+});
+
+await test('offline: banner shows, save shows no-internet message, recovers', async () => {
+  const saved = W.fetch;
+  W.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+  D.dispatchEvent(new W.Event('visibilitychange')); await sleep(150);
+  ok($('#sync').classList.contains('bad') && $('#sync').textContent.startsWith('Offline'), 'sync ' + $('#sync').textContent);
+  await openSlot('22:00'); fill(valid(9)); await save();
+  ok($('#err').textContent.startsWith('No internet'), 'err ' + $('#err').textContent);
+  W.fetch = saved; closeDlg();
+  D.dispatchEvent(new W.Event('visibilitychange')); await sleep(300);
+  ok(!$('#sync').classList.contains('bad'), 'still offline');
+});
+
+await test('booking from another device appears after refresh', async () => {
+  await api({ booking: { ...valid(11), name: 'T Remote', date: T, start: '12:00', end: '13:00' } });
+  D.dispatchEvent(new W.Event('visibilitychange'));
+  await until(() => cardByName('T Remote'));
+});
+
+await test('dashboard: totals, heatmap, day row, pending list, jump to day', async () => {
+  W.location.hash = '#dashboard'; await sleep(150);
+  ok(!$('#viewDash').hidden && $('#viewBookings').hidden, 'view not switched');
+  const all = await api(); const live = all.filter((b) => b.status !== 'Cancelled');
+  ok($('#kpis .kpi b').textContent === String(live.length), `bookings ${$('#kpis .kpi b').textContent} vs ${live.length}`);
+  const recv = live.reduce((s, b) => s + (b.advance || 0), 0), due = live.reduce((s, b) => s + (b.pending || 0), 0);
+  const kpiText = $('#kpis').textContent;
+  ok(kpiText.includes('₹' + recv.toLocaleString('en-IN')) && kpiText.includes('₹' + due.toLocaleString('en-IN')), `money ${recv}/${due} in ${kpiText}`);
+  ok(D.querySelectorAll('#heat tbody tr').length === 9 && D.querySelectorAll('#heat tbody tr:first-child td').length === 24, 'heatmap shape');
+  const h = live.filter((b) => b.date === T).reduce((s, b) => s + b.screens * (mins(b.end) - mins(b.start)) / 60, 0);
+  const row = $(`#daysTable [data-goto="${T}"]`).closest('tr');
+  ok(row.textContent.includes(`${h} h`), row.textContent + ' expected ' + h);
+  ok([...D.querySelectorAll('#dueList b')].some((b) => b.textContent === 'T Remote'), 'T Remote not in pending');
+  ok(![...D.querySelectorAll('#dueList b')].some((b) => b.textContent === 'T Asha'), 'Full Paid listed as pending');
+  $(`#daysTable [data-goto="${T}"]`).click(); await sleep(150);
+  ok(!$('#viewBookings').hidden && $(`[data-day="${T}"]`).getAttribute('aria-pressed') === 'true', 'jump to day failed');
+});
+
+await test('CSV export: header, one row per booking, formula guard', async () => {
+  await openSlot('22:00'); fill(valid(10, { name: '=SUM test' })); await save();
+  ok(!$('#dlg').open, 'not saved: ' + allErrs());
+  let blob;
+  W.URL.createObjectURL = (b) => { blob = b; return 'about:blank'; };
+  const realClick = W.HTMLAnchorElement.prototype.click;
+  W.HTMLAnchorElement.prototype.click = function () {};
+  $('#csv').click();
+  W.HTMLAnchorElement.prototype.click = realClick;
+  const lines = (await blob.text()).replace(/^\ufeff/, '').split('\n');
+  ok(lines[0] === '"date","start","end","name","phone","screens","players","paid","pending","payment","status","note","createdAt"', lines[0]);
+  ok(lines.some((l) => l.includes(`"'=SUM test"`)), 'formula not guarded');
+  ok(lines.length - 1 === (await api()).length, 'row count');
+});
+
+await test('PDF download: real PDF file with bookings + pending list; Hindi name does not break it', async () => {
+  await api({ booking: { ...valid(12), name: 'राहुल Hindi', date: T, start: '13:00', end: '14:00' } });
+  let blob;
+  const realURL = W.URL.createObjectURL;
+  W.URL.createObjectURL = (b) => { blob = b; return 'about:blank'; };
+  D.querySelector('.pdf-btn').click();
+  await until(() => blob, 20000);
+  W.URL.createObjectURL = realURL;
+  const text = new TextDecoder('latin1').decode(new Uint8Array(await blob.arrayBuffer()));
+  ok(text.startsWith('%PDF-') && blob.type === 'application/pdf', 'not a PDF: ' + blob.type);
+  await until(() => $('#toast').textContent === 'PDF downloaded');
+  ok(!D.querySelector('.pdf-btn').disabled, 'button stuck disabled');
+  document.body.insertAdjacentHTML('beforeend', `<pre id="pdf">${btoa(text)}</pre>`);
+});
+
+await test('tab left open overnight moves to the new day', async () => {
+  $('[data-day="2026-12-17"]').click();
+  const RealDate = W.Date;
+  W.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : ['2026-12-18T10:00:00'])); } };
+  D.dispatchEvent(new W.Event('visibilitychange')); await sleep(300);
+  W.Date = RealDate;
+  ok($('[data-day="2026-12-18"]').getAttribute('aria-pressed') === 'true', 'day did not move');
+  ok($('[data-day="2026-12-18"] .dw').textContent === 'Today', 'label ' + $('[data-day="2026-12-18"] .dw').textContent);
+});
+
+await cleanup();
+document.getElementById('out').textContent = 'RESULTS\n' + out.join('\n') + `\n${out.filter((l) => l.startsWith('PASS')).length}/${out.length} passed`;
+</script>

@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>Game Zone · PS5 Offer Bookings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #000;
+    --night: #100820;   /* panels */
+    --plum: #1c0f36;    /* raised */
+    --line: #2e1b55;
+    --violet: #7b3ff2;  /* booked / actions */
+    --violet-hi: #a47bff;
+    --lilac: #cbbcff;
+    --dim: #9586b8;
+    --white: #fff;      /* free consoles, main text */
+    --red: #ff5d7d;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: var(--black); color: var(--white); font: 400 16px/1.5 "Saira", system-ui, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--violet-hi); outline-offset: 2px; }
+  .i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+
+  /* The console pill: white = free PS5, purple = booked */
+  .pill { display: inline-block; width: 7px; height: 20px; border-radius: 4px; background: var(--white); }
+  .pill.on { background: var(--violet); box-shadow: 0 0 8px var(--violet); }
+  .pills { display: inline-flex; gap: 3px; align-items: flex-end; }
+
+  /* header */
+  .top { border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #1a0b35, var(--black)); }
+  .top-in { display: flex; align-items: center; gap: 12px; padding-block: 14px; }
+  .top .pill { height: 24px; }
+  .brand h1 { margin: 0; font-size: 22px; line-height: 1.05; font-weight: 800; font-stretch: 125%; }
+  .brand p { margin: 2px 0 0; font-size: 13px; color: var(--dim); }
+  .grow { flex: 1; }
+  #sync { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+  #sync::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--violet-hi); }
+  #sync.bad { color: var(--red); }
+  #sync.bad::before { background: var(--red); }
+  .ghost { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--lilac); font-size: 14px; }
+  .ghost:hover { border-color: var(--violet-hi); color: var(--white); }
+
+  /* date strip */
+  .days { display: flex; gap: 8px; overflow-x: auto; padding: 16px 16px 4px; max-width: 1120px; margin: 0 auto; scrollbar-width: none; }
+  .day { flex: none; display: grid; justify-items: center; width: 66px; padding: 8px 0 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--night); }
+  .day:hover { border-color: var(--violet-hi); }
+  .dw { font-size: 12px; color: var(--dim); }
+  .dn { font-size: 26px; line-height: 1.1; font-weight: 700; font-stretch: 85%; }
+  .dc { font-size: 11px; color: var(--lilac); }
+  .day[aria-pressed="true"] { background: var(--violet); border-color: var(--violet-hi); box-shadow: 0 8px 26px -8px var(--violet); }
+  .day[aria-pressed="true"] :is(.dw, .dc) { color: var(--white); }
+
+  /* day heading */
+  .dayhead { padding-top: 22px; }
+  .dayhead h2 { margin: 0; font-size: clamp(32px, 8vw, 52px); line-height: 1; font-weight: 800; font-stretch: 78%; }
+  .dayhead p { margin: 8px 0 0; max-width: 60ch; color: var(--lilac); }
+  .dayhead .due { color: var(--white); font-weight: 600; }
+
+  .layout { display: grid; gap: 28px; padding-top: 22px; padding-bottom: 130px; }
+  @media (min-width: 900px) {
+    .layout { grid-template-columns: 390px 1fr; align-items: start; }
+    .board { position: sticky; top: 16px; }
+  }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
+  .sec-head h3 { margin: 0; font-size: 19px; font-weight: 700; }
+  .key { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--dim); }
+  .key .pill { width: 5px; height: 13px; }
+  .key .pill + span { margin-right: 6px; }
+
+  /* console board */
+  .board { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--night); }
+  .cols, .row { display: grid; grid-template-columns: 50px 1fr 1fr; gap: 6px; align-items: center; }
+  .cols { padding-bottom: 4px; font-size: 12px; color: var(--dim); }
+  .cols span + span { padding-left: 11px; }
+  .row + .row { margin-top: 6px; }
+  .hr { font-size: 15px; font-weight: 600; font-stretch: 85%; color: var(--lilac); }
+  .cell { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--black); text-align: left; }
+  .cell:hover { border-color: var(--violet-hi); }
+  .cell .n { font-size: 14px; color: var(--lilac); }
+  .cell.full { cursor: not-allowed; border-color: transparent; background: var(--plum); }
+  .cell.full .n { color: var(--dim); }
+  .cell.flash { animation: flash 1.6s ease-out; }
+  @keyframes flash { from { border-color: var(--white); box-shadow: 0 0 0 3px var(--violet), 0 0 30px var(--violet); } }
+
+  /* bookings */
+  .bk { display: grid; grid-template-columns: 78px 1fr; gap: 14px; padding: 14px 16px 14px 14px; border: 1px solid var(--line); border-left: 4px solid var(--violet); border-radius: 16px; background: var(--night); }
+  .bk + .bk { margin-top: 10px; }
+  .bk.st-Arrived { border-left-color: var(--white); }
+  .bk.st-Done { border-left-color: var(--line); }
+  .bk.st-Cancelled { border-left-color: var(--red); opacity: .6; }
+  .bk.st-Cancelled h4 { text-decoration: line-through; }
+  .when b { font-size: 28px; line-height: 1; font-weight: 700; font-stretch: 78%; }
+  .when span { margin-left: 2px; font-size: 13px; font-weight: 600; color: var(--lilac); }
+  .when small { display: block; margin-top: 6px; font-size: 13px; color: var(--dim); }
+  .line1 { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .bk h4 { margin: 0; font-size: 19px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+  .tag { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .tag.st-Booked { background: var(--violet); }
+  .tag.st-Arrived { background: var(--white); color: var(--black); }
+  .tag.st-Done { background: var(--plum); color: var(--lilac); }
+  .tag.st-Cancelled { color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+  .chips .tag { padding: 5px 14px; font-size: 14px; }
+  .facts, .money { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; font-size: 14px; color: var(--lilac); }
+  .facts span { display: inline-flex; align-items: center; gap: 6px; }
+  .facts .i { width: 16px; height: 16px; color: var(--dim); }
+  .money .due { padding: 0 8px; border-radius: 6px; background: rgb(123 63 242 / .28); color: var(--white); font-weight: 600; }
+  .note { margin: 8px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--black); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .acts :is(a, button) { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--plum); color: var(--white); font-size: 14px; text-decoration: none; }
+  .acts :is(a, button):hover { border-color: var(--violet-hi); }
+  .acts button { margin-left: auto; }
+  .empty { margin: 0; padding: 36px 20px; border: 1px dashed var(--line); border-radius: 16px; text-align: center; color: var(--lilac); }
+  @media (max-width: 520px) {
+    .bk { grid-template-columns: 1fr; gap: 6px; }
+    .when { display: flex; align-items: baseline; gap: 2px; }
+    .when b { font-size: 22px; }
+    .when small { margin: 0 0 0 6px; }
+  }
+
+  /* floating button + toast */
+  .fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 5; display: inline-flex; align-items: center; gap: 8px; padding: 14px 20px; border: 1px solid var(--violet-hi); border-radius: 16px; background: var(--violet); color: var(--white); font-size: 16px; font-weight: 700; box-shadow: 0 12px 32px -8px var(--violet); }
+  .fab:hover { background: #8a55ff; }
+  #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 6; padding: 10px 18px; border-radius: 12px; background: var(--white); color: var(--black); font-weight: 600; opacity: 0; transform: translate(-50%, 10px); transition: opacity .2s, transform .2s; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* booking sheet */
+  dialog { width: 100%; max-width: 560px; max-height: 92dvh; margin: auto auto 0; padding: 0; overflow: auto; border: 1px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; background: var(--night); color: var(--white); }
+  dialog[open] { animation: rise .22s ease-out; }
+  @keyframes rise { from { transform: translateY(30px); opacity: 0; } }
+  dialog::backdrop { background: rgb(0 0 0 / .78); }
+  @media (min-width: 700px) { dialog { margin: auto; border-bottom: 1px solid var(--line); border-radius: 22px; } }
+  form { margin: 0; }
+  .sheet-head, .sheet-foot { position: sticky; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 14px 18px; background: var(--night); }
+  .sheet-head { top: 0; justify-content: space-between; border-bottom: 1px solid var(--line); }
+  .sheet-foot { bottom: 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .sheet-head h3 { margin: 0; font-size: 24px; font-weight: 800; font-stretch: 85%; }
+  .icon-btn { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--lilac); }
+  .fields { padding: 0 18px 20px; }
+  fieldset { margin: 22px 0 0; padding: 0; border: 0; }
+  legend { padding: 0; font-size: 15px; font-weight: 700; color: var(--violet-hi); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 8px; }
+  .wide { grid-column: 1 / -1; }
+  .f { display: grid; gap: 6px; font-size: 13px; color: var(--lilac); }
+  .f :is(input, select, textarea) { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--black); color: var(--white); font-size: 16px; } /* <16px makes iPhone zoom */
+  .f :is(input, select, textarea):focus { outline: none; border-color: var(--violet-hi); box-shadow: 0 0 0 3px rgb(123 63 242 / .4); }
+  textarea { min-height: 64px; resize: vertical; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 8px; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .opt { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--black); color: var(--lilac); font-size: 15px; font-weight: 600; text-align: center; }
+  .opt .pill { width: 5px; height: 14px; background: currentColor; }
+  .seg input:checked + .opt { background: var(--violet); border-color: var(--violet-hi); color: var(--white); }
+  .seg input:focus-visible + .opt { outline: 2px solid var(--violet-hi); outline-offset: 2px; }
+  @media (max-width: 420px) { #statusSeg { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
+  #hint { margin: 8px 0 0; font-size: 14px; color: var(--lilac); }
+  #hint.bad, #err { color: var(--red); }
+  #err { margin: 14px 0 0; font-weight: 600; }
+  #err:empty { display: none; }
+  .ferr { display: block; margin-top: 2px; color: var(--red); font-size: 13px; font-weight: 600; }
+  .f :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--red); box-shadow: 0 0 0 3px rgb(255 93 125 / .22); }
+  .seg:has([aria-invalid="true"]) .opt { border-color: var(--red); }
+
+  /* view tabs */
+  .tabs { display: flex; gap: 6px; padding-bottom: 14px; }
+  .tabs a { padding: 7px 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--lilac); font-weight: 600; text-decoration: none; }
+  .tabs a:hover { border-color: var(--violet-hi); }
+  .tabs a[aria-current="page"] { border-color: var(--white); background: var(--white); color: var(--black); }
+
+  /* dashboard */
+  .dash { display: grid; gap: 16px; padding-top: 22px; padding-bottom: 130px; }
+  @media (min-width: 900px) { .dash { grid-template-columns: 1.4fr 1fr; align-items: start; } .dash > .span { grid-column: 1 / -1; } }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kpi { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--night); }
+  .kpi span { font-size: 14px; color: var(--lilac); }
+  .kpi b { display: block; font-size: 32px; line-height: 1.15; font-weight: 800; font-stretch: 78%; }
+  .kpi small { display: block; font-size: 13px; color: var(--dim); }
+  .panel { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--night); min-width: 0; }
+  .scroll { overflow-x: auto; }
+  .heat { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+  .heat thead th:first-child { width: 54px; }
+  .heat-note { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
+  .heat th { padding: 0 6px 0 0; font-size: 12px; font-weight: 500; color: var(--dim); text-align: left; white-space: nowrap; }
+  .heat thead th { padding: 0 0 4px; }
+  .heat td { height: 26px; padding: 0; border-radius: 4px; background: var(--black); box-shadow: inset 0 0 0 1px var(--line); }
+  .heat .h1, .sw.h1 { background: #3b2370; box-shadow: none; }
+  .heat .h2, .sw.h2 { background: #5a33b0; box-shadow: none; }
+  .heat .h3, .sw.h3 { background: #7b3ff2; box-shadow: none; }
+  .heat .h4, .sw.h4 { background: #c4a8ff; box-shadow: none; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--black); box-shadow: inset 0 0 0 1px var(--line); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tbl { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; }
+  .tbl th { padding: 6px 8px; font-weight: 500; color: var(--dim); text-align: right; }
+  .tbl td { padding: 9px 8px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .tbl :is(th, td):first-child { text-align: left; }
+  .tbl tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
+  .tbl tr.today td { background: rgb(123 63 242 / .18); }
+  .tbl a { color: var(--white); font-weight: 600; }
+  .bar { display: inline-block; width: 70px; height: 8px; margin-right: 8px; vertical-align: middle; border-radius: 4px; background: var(--plum); }
+  .bar i { display: block; height: 100%; border-radius: 4px; background: var(--violet-hi); }
+  .due-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .due-row:first-child { border-top: 0; padding-top: 0; }
+  .due-row > div:first-child { flex: 1; min-width: 140px; }
+  .due-row b { display: block; overflow-wrap: anywhere; }
+  .due-row small { color: var(--dim); }
+  .due-row .amt { font-weight: 700; font-size: 18px; }
+  .due-row .acts { margin-top: 0; width: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .dash-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  @media (max-width: 520px) {
+    .tbl { min-width: 0; font-size: 13px; }
+    .tbl :is(th, td) { padding-inline: 4px; }
+    .tbl :is(.bar, .hide-sm) { display: none; }
+  }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--plum); font-weight: 600; }
+  .btn.primary { border-color: var(--violet-hi); background: var(--violet); }
+  .btn.primary:disabled { opacity: .6; cursor: wait; }
+  .btn.danger { border-color: transparent; background: transparent; color: var(--red); }
+
+  @media (max-width: 520px) { #sync:not(.bad) { display: none; } .ghost span { display: none; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.630-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap top-in">
+    <span class="pills" aria-hidden="true"><i class="pill"></i><i class="pill"></i><i class="pill on"></i><i class="pill on"></i></span>
+    <div class="brand"><h1>Game Zone</h1><p>PS5 offer bookings, 17–25 Dec</p></div>
+    <span class="grow"></span>
+    <span id="sync" role="status">Loading</span>
+    <button class="ghost pdf-btn" type="button" aria-label="Download PDF"><svg class="i"><use href="#i-download"/></svg><span>Download PDF</span></button>
+  </div>
+  <nav class="wrap tabs" aria-label="Views">
+    <a href="#" id="tabBookings">Bookings</a>
+    <a href="#dashboard" id="tabDash">Dashboard</a>
+  </nav>
+</header>
+
+<div id="viewBookings">
+<nav class="days" id="dates" aria-label="Offer dates"></nav>
+
+<section class="wrap dayhead">
+  <h2 id="dayTitle"></h2>
+  <p id="summary"></p>
+</section>
+
+<main class="wrap layout">
+  <section class="board" aria-labelledby="boardTitle">
+    <div class="sec-head">
+      <h3 id="boardTitle">Free screens</h3>
+      <p class="key"><i class="pill"></i><span>free</span><i class="pill on"></i><span>booked</span></p>
+    </div>
+    <div class="cols" aria-hidden="true"><span></span><span>:00</span><span>:30</span></div>
+    <div id="slots"></div>
+  </section>
+  <section aria-labelledby="listTitle">
+    <div class="sec-head"><h3 id="listTitle">Bookings</h3></div>
+    <div id="list"></div>
+  </section>
+</main>
+</div>
+
+<div id="viewDash" hidden>
+  <section class="wrap dayhead">
+    <h2>Offer summary</h2>
+    <p id="dashSub"></p>
+    <div class="dash-actions">
+      <button class="btn primary pdf-btn" type="button"><svg class="i"><use href="#i-download"/></svg>Download PDF</button>
+      <button class="btn" id="csv" type="button"><svg class="i"><use href="#i-download"/></svg>Export CSV (Excel)</button>
+    </div>
+  </section>
+  <main class="wrap dash">
+    <div class="kpis span" id="kpis"></div>
+    <section class="panel span" aria-labelledby="heatTitle">
+      <div class="sec-head">
+        <h3 id="heatTitle">Busy times</h3>
+        <p class="key">Screens booked <span class="sw"></span>0 <span class="sw h1"></span>1 <span class="sw h2"></span>2 <span class="sw h3"></span>3 <span class="sw h4"></span>4</p>
+      </div>
+      <div class="scroll"><table class="heat" id="heat"></table></div>
+      <p class="heat-note">11 AM to 11 PM. Each box is 30 minutes.</p>
+    </section>
+    <section class="panel" aria-labelledby="daysTitle">
+      <div class="sec-head"><h3 id="daysTitle">Day by day</h3></div>
+      <div class="scroll"><table class="tbl" id="daysTable"></table></div>
+    </section>
+    <section class="panel" aria-labelledby="dueTitle">
+      <div class="sec-head"><h3 id="dueTitle">Pending payments</h3><p class="key" id="dueTotal"></p></div>
+      <div id="dueList"></div>
+    </section>
+    <section class="panel span" aria-labelledby="statusTitle">
+      <div class="sec-head"><h3 id="statusTitle">Status</h3></div>
+      <p class="chips" id="statusChips"></p>
+    </section>
+  </main>
+</div>
+
+<button class="fab" id="add" type="button"><svg class="i"><use href="#i-plus"/></svg>New booking</button>
+<div id="toast" role="status"></div>
+
+<dialog id="dlg" aria-labelledby="title">
+  <form id="form" novalidate>
+    <div class="sheet-head">
+      <h3 id="title">New booking</h3>
+      <button class="icon-btn" id="close" type="button" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="fields">
+      <fieldset><legend>Customer</legend>
+        <div class="two">
+          <label class="f">Name<input name="name" required maxlength="60" autocomplete="off"></label>
+          <label class="f">Phone<input name="phone" type="tel" inputmode="tel" required placeholder="10-digit mobile" autocomplete="off"></label>
+        </div>
+      </fieldset>
+      <fieldset><legend>Time</legend>
+        <div class="two">
+          <label class="f wide">Date<select name="date"></select></label>
+          <label class="f">From<select name="start"></select></label>
+          <label class="f">To<select name="end"></select></label>
+        </div>
+      </fieldset>
+      <fieldset><legend>Screens</legend>
+        <div class="seg" id="screensSeg"></div>
+        <p id="hint" aria-live="polite"></p>
+        <div class="two"><label class="f">Players<input name="players" type="number" min="1" max="4" required inputmode="numeric"></label></div>
+      </fieldset>
+      <fieldset><legend>Payment</legend>
+        <div class="seg" id="paySeg"></div>
+        <div class="two">
+          <label class="f" id="advBox"><span id="advLabel">Advance paid ₹</span><input name="advance" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+          <label class="f" id="dueBox">Pending amount ₹<input name="pending" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        </div>
+      </fieldset>
+      <fieldset><legend>Status</legend>
+        <div class="seg" id="statusSeg"></div>
+      </fieldset>
+      <fieldset><legend>Note</legend>
+        <div class="two"><label class="f wide"><textarea name="note" maxlength="300" placeholder="Game, special request…" aria-label="Note"></textarea></label></div>
+      </fieldset>
+      <p id="err" role="alert"></p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn danger" id="del" type="button">Delete</button>
+      <span class="grow"></span>
+      <button class="btn primary" id="save" type="submit">Save booking</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+import { DATES, TIMES, STATUSES, PAYMENTS, PS5, label, freeSlots, validate } from './rules.mjs';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const icon = (n) => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const pills = (on, total = PS5) => '<i class="pill on"></i>'.repeat(on) + '<i class="pill"></i>'.repeat(total - on);
+let today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
+const dateOf = (d) => new Date(d + 'T00:00');
+const rupees = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const sum = (rows, k) => rows.reduce((s, b) => s + (b[k] || 0), 0);
+const active = (b) => b.status !== 'Cancelled';
+const byTime = (a, b) => !active(a) - !active(b) || a.start.localeCompare(b.start) || a.createdAt.localeCompare(b.createdAt);
+
+let list = [];
+let day = DATES.includes(today) ? today : DATES[0];
+let editing = null;
+
+async function api(body) {
+  const res = await fetch('/api/bookings', body
+    ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+    : { cache: 'no-store' }).catch(() => { throw Error('No internet. Check the connection and try again.'); });
+  const data = await res.json().catch(() => ({ error: 'Server error, try again' }));
+  if (!res.ok) throw Object.assign(Error(data.error || 'Server error, try again'), { errors: data.errors });
+  return data;
+}
+
+async function load() {
+  // A tab left open overnight moves on to the new day.
+  const now = new Date().toLocaleDateString('en-CA');
+  if (now !== today) { if (day === today && DATES.includes(now)) day = now; today = now; }
+  try {
+    list = await api();
+    $('#sync').textContent = 'Synced ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    $('#sync').classList.remove('bad');
+  } catch {
+    $('#sync').textContent = 'Offline, retrying';
+    $('#sync').classList.add('bad');
+  }
+  render();
+}
+
+function render() {
+  $('#dates').innerHTML = DATES.map((d) => `
+    <button class="day" type="button" data-day="${d}" aria-pressed="${d === day}">
+      <span class="dw">${d === today ? 'Today' : dateOf(d).toLocaleDateString('en-IN', { weekday: 'short' })}</span>
+      <span class="dn">${Number(d.slice(8))}</span>
+      <span class="dc">${list.filter((b) => b.date === d && active(b)).length} booked</span>
+    </button>`).join('');
+
+  const rows = list.filter((b) => b.date === day).sort(byTime);
+  const live = rows.filter(active);
+  const due = sum(live, 'pending');
+  $('#dayTitle').textContent = dateOf(day).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#summary').innerHTML = live.length
+    ? `${plural(live.length, 'booking')}, ${plural(sum(live, 'players'), 'player')}. ${rupees(sum(live, 'advance'))} received${due ? `, <span class="due">${rupees(due)} pending</span>` : ''}.`
+    : 'No bookings yet. Tap a free slot to add one.';
+
+  const free = freeSlots(list, day);
+  const cell = (t) => {
+    const f = Math.max(free[t], 0);
+    return `<button class="cell${f ? '' : ' full'}" type="button" data-start="${t}" ${f ? '' : 'disabled'}
+      aria-label="${label(t)}: ${f} of ${PS5} screens free"><span class="pills">${pills(PS5 - f)}</span><span class="n">${f ? f + ' free' : 'Full'}</span></button>`;
+  };
+  let board = '';
+  for (let i = 0; i < TIMES.length - 1; i += 2) {
+    board += `<div class="row"><span class="hr">${label(TIMES[i]).replace(':00', '')}</span>${cell(TIMES[i])}${cell(TIMES[i + 1])}</div>`;
+  }
+  $('#slots').innerHTML = board;
+
+  $('#list').innerHTML = rows.length ? rows.map(card).join('')
+    : `<p class="empty">No bookings on ${Number(day.slice(8))} Dec yet.<br>Tap a free slot or New booking.</p>`;
+
+  renderDash();
+}
+
+function card(b) {
+  const [time, ampm] = label(b.start).split(' ');
+  const money = b.payment === 'Full Paid' ? `<span>Fully paid${b.advance ? ' ' + rupees(b.advance) : ''}</span>`
+    : (b.advance ? `<span>${rupees(b.advance)} advance</span>` : '')
+      + `<span class="due">${b.pending ? rupees(b.pending) + ' pending' : 'Payment pending'}</span>`;
+  return `<article class="bk st-${b.status}">
+    <div class="when"><b>${time}</b><span>${ampm}</span><small>to ${label(b.end)}</small></div>
+    <div>
+      <div class="line1"><h4>${esc(b.name)}</h4><span class="tag st-${b.status}">${b.status}</span></div>
+      <p class="facts"><span>${icon('screen')}${plural(b.screens, 'screen')}</span><span>${icon('users')}${plural(b.players, 'player')}</span><span>${icon('phone')}${esc(b.phone)}</span></p>
+      <p class="money">${money}</p>
+      ${b.note ? `<p class="note">${esc(b.note)}</p>` : ''}
+      <div class="acts">
+        ${contact(b)}
+        <button type="button" data-edit="${b.id}">${icon('pencil')}Edit</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function contact(b) {
+  const digits = b.phone.replace(/\D/g, '');
+  return `<a href="tel:${esc(b.phone)}">${icon('phone')}Call</a>
+    <a href="https://wa.me/${digits.length === 10 ? '91' + digits : digits}" target="_blank" rel="noopener">${icon('chat')}WhatsApp</a>`;
+}
+
+// ---- dashboard (whole offer) ----
+const hoursOf = (b) => (TIMES.indexOf(b.end) - TIMES.indexOf(b.start)) / 2;
+const shortDay = (d) => dateOf(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' });
+const CAP = PS5 * (TIMES.length - 1) / 2; // screen-hours per day: 4 screens × 12 h
+const pct = (n, of) => Math.round((n / of) * 100);
+const screenHours = (rows) => rows.reduce((s, b) => s + b.screens * hoursOf(b), 0);
+
+function renderDash() {
+  const live = list.filter(active);
+  const owing = live.filter((b) => b.payment !== 'Full Paid')
+    .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const hrs = screenHours(live);
+  const dayNo = DATES.indexOf(today);
+  $('#dashSub').textContent = `Live totals for 17–25 Dec from every device.${dayNo >= 0 ? ` Today is day ${dayNo + 1} of ${DATES.length}.` : ''}`;
+
+  const kpi = (name, value, sub) => `<div class="kpi"><span>${name}</span><b>${value}</b><small>${sub}</small></div>`;
+  $('#kpis').innerHTML = [
+    kpi('Bookings', live.length, `${list.length - live.length} cancelled`),
+    kpi('Players', sum(live, 'players'), 'all days'),
+    kpi('Screen time', `${hrs} h`, `${pct(hrs, CAP * DATES.length)}% of ${CAP * DATES.length} h available`),
+    kpi('Received', rupees(sum(live, 'advance')), 'advance + full payments'),
+    kpi('Pending', rupees(sum(live, 'pending')), `from ${plural(owing.length, 'booking')}`),
+  ].join('');
+
+  // Busy times: one row per day, one cell per half hour, shade = screens booked.
+  const hours = TIMES.filter((t, i) => i % 2 === 0 && i < TIMES.length - 1);
+  $('#heat').innerHTML = `<thead><tr><th></th>${hours.map((t) =>
+    `<th colspan="2" scope="colgroup">${label(t).split(':')[0]}</th>`).join('')}</tr></thead><tbody>`
+    + DATES.map((d) => {
+      const free = freeSlots(list, d);
+      return `<tr><th scope="row">${shortDay(d)}</th>${Object.keys(free).map((t) => {
+        const n = PS5 - Math.max(free[t], 0);
+        return `<td class="h${n}" title="${shortDay(d)} Dec, ${label(t)}: ${n} of ${PS5} screens booked"><span class="sr">${label(t)}: ${n} booked</span></td>`;
+      }).join('')}</tr>`;
+    }).join('') + '</tbody>';
+
+  $('#daysTable').innerHTML = `<thead><tr><th scope="col">Day</th><th scope="col">Bookings</th><th scope="col" class="hide-sm">Players</th>
+    <th scope="col">Screen time</th><th scope="col">Received</th><th scope="col">Pending</th></tr></thead><tbody>`
+    + DATES.map((d) => {
+      const bs = live.filter((b) => b.date === d);
+      const h = screenHours(bs);
+      return `<tr${d === today ? ' class="today" aria-current="date"' : ''}><td><a href="#" data-goto="${d}">${shortDay(d)}</a></td>
+        <td>${bs.length}</td><td class="hide-sm">${sum(bs, 'players')}</td>
+        <td><span class="bar" aria-hidden="true"><i style="width:${pct(h, CAP)}%"></i></span>${h} h, ${pct(h, CAP)}%</td>
+        <td>${rupees(sum(bs, 'advance'))}</td><td>${rupees(sum(bs, 'pending'))}</td></tr>`;
+    }).join('')
+    + `</tbody><tfoot><tr><td>Total</td><td>${live.length}</td><td class="hide-sm">${sum(live, 'players')}</td>
+      <td>${hrs} h, ${pct(hrs, CAP * DATES.length)}%</td><td>${rupees(sum(live, 'advance'))}</td><td>${rupees(sum(live, 'pending'))}</td></tr></tfoot>`;
+
+  $('#dueTotal').textContent = owing.length ? `${rupees(sum(owing, 'pending'))} to collect` : '';
+  $('#dueList').innerHTML = owing.length ? owing.map((b) => `<div class="due-row">
+      <div><b>${esc(b.name)}</b><small>${shortDay(b.date)} Dec, ${label(b.start)}, ${b.payment}</small></div>
+      <span class="amt">${b.pending ? rupees(b.pending) : 'Amount not set'}</span>
+      <div class="acts">${contact(b)}<button type="button" data-edit="${b.id}">${icon('pencil')}Edit</button></div>
+    </div>`).join('') : '<p class="empty">No pending payments.</p>';
+
+  $('#statusChips').innerHTML = STATUSES.map((st) =>
+    `<span class="tag st-${st}">${st} ${list.filter((b) => b.status === st).length}</span>`).join('');
+}
+
+function route() {
+  const dash = location.hash === '#dashboard';
+  $('#viewBookings').hidden = dash;
+  $('#viewDash').hidden = !dash;
+  $('#tabBookings').setAttribute('aria-current', dash ? 'false' : 'page');
+  $('#tabDash').setAttribute('aria-current', dash ? 'page' : 'false');
+}
+window.addEventListener('hashchange', route);
+route();
+
+// ---- booking sheet ----
+const f = $('#form');
+const F = f.elements;
+const option = (v, text = v) => `<option value="${v}">${text}</option>`;
+const radios = (name, values, text = (v) => v) =>
+  values.map((v) => `<label><input type="radio" name="${name}" value="${v}"><span class="opt">${text(v)}</span></label>`).join('');
+const plus1h = (t) => TIMES[Math.min(TIMES.indexOf(t) + 2, TIMES.length - 1)];
+
+F.date.innerHTML = DATES.map((d) => option(d, dateOf(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }))).join('');
+F.start.innerHTML = TIMES.slice(0, -1).map((t) => option(t, label(t))).join('');
+F.end.innerHTML = TIMES.slice(1).map((t) => option(t, label(t))).join('');
+$('#screensSeg').innerHTML = radios('screens', Array.from({ length: PS5 }, (_, i) => i + 1),
+  (n) => `<span class="pills" aria-hidden="true">${'<i class="pill"></i>'.repeat(n)}</span>${n}`);
+$('#paySeg').innerHTML = radios('payment', PAYMENTS);
+$('#statusSeg').innerHTML = radios('status', STATUSES);
+
+const ORDER = ['name', 'phone', 'date', 'start', 'end', 'screens', 'players', 'payment', 'advance', 'pending', 'status', 'note'];
+const formData = () => Object.fromEntries(new FormData(f));
+const isGroup = (k) => F[k] instanceof RadioNodeList;
+const fieldBox = (k) => (isGroup(k) ? F[k][0].closest('fieldset') : F[k].closest('.f'));
+let tried = false;          // Save pressed once → show every error
+const touched = new Set();  // fields the user has left → show their errors
+
+// Same rules as the server. Paints errors under fields; with `jump`, scrolls to + focuses the first one.
+function check(jump) {
+  F.players.max = F.screens.value * 4;
+  const { errors } = validate(list, formData(), editing);
+
+  // Screens line: capacity problem in red, else how many are free.
+  const free = freeSlots(list, F.date.value, editing);
+  const ts = Object.keys(free).filter((t) => t >= F.start.value && t < F.end.value);
+  $('#hint').textContent = errors.screens || (ts.length ? `${Math.min(...ts.map((t) => free[t]))} of ${PS5} screens free for this time` : '');
+  $('#hint').classList.toggle('bad', !!errors.screens);
+
+  f.querySelectorAll('.ferr').forEach((n) => n.remove());
+  f.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
+  for (const k of ORDER) {
+    if (!errors[k] || !(tried || touched.has(k) || k === 'screens')) continue;
+    for (const el of isGroup(k) ? F[k] : [F[k]]) el.setAttribute('aria-invalid', 'true');
+    if (k !== 'screens') fieldBox(k).insertAdjacentHTML('beforeend', `<small class="ferr">${esc(errors[k])}</small>`);
+  }
+  const first = jump && ORDER.find((k) => errors[k]);
+  if (first) {
+    fieldBox(first).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    (isGroup(first) ? f.querySelector(`[name="${first}"]:checked`) ?? F[first][0] : F[first]).focus({ preventScroll: true });
+  }
+  return errors;
+}
+
+// Pending → pending amount; Advance → advance + pending; Full Paid → paid amount. `advance` = money received.
+function payUI() {
+  const p = F.payment.value;
+  $('#advLabel').textContent = p === 'Full Paid' ? 'Paid amount ₹' : 'Advance paid ₹';
+  for (const [box, show] of [['#advBox', p !== 'Pending'], ['#dueBox', p !== 'Full Paid']]) {
+    $(box).hidden = !show;
+    $(box).querySelector('input').disabled = !show;
+  }
+}
+
+function openForm(b, start) {
+  editing = b?.id ?? null;
+  const s = b?.start ?? start ?? TIMES[0];
+  const v = { name: '', phone: '', date: day, end: plus1h(s), screens: 1, players: 1, payment: 'Pending', status: 'Booked', note: '', ...b, start: s };
+  for (const k of ['name', 'phone', 'date', 'start', 'end', 'screens', 'players', 'payment', 'status', 'note']) F[k].value = v[k];
+  F.advance.value = v.advance || '';
+  F.pending.value = v.pending || '';
+  $('#title').textContent = b ? 'Edit booking' : 'New booking';
+  $('#del').hidden = !b;
+  $('#err').textContent = '';
+  tried = false;
+  touched.clear();
+  payUI();
+  check();
+  $('#dlg').showModal();
+  if (!b) F.name.focus();
+}
+
+F.start.addEventListener('change', () => { if (F.end.value <= F.start.value) F.end.value = plus1h(F.start.value); });
+f.addEventListener('change', (e) => { touched.add(e.target.name); payUI(); check(); });
+f.addEventListener('input', () => check()); // errors clear as soon as the field is fixed
+
+function toast(msg) {
+  $('#toast').textContent = msg;
+  $('#toast').classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $('#toast').classList.remove('show'), 2200);
+}
+
+async function send(body, done) {
+  $('#save').disabled = true;
+  $('#err').textContent = '';
+  try {
+    list = await api(body);
+    $('#dlg').close();
+    done();
+  } catch (err) {
+    await load(); // someone else may have booked meanwhile: re-check against fresh data
+    tried = true;
+    if (!(err.errors && Object.keys(check(true)).length)) {
+      $('#err').textContent = err.message;
+      $('#err').scrollIntoView({ block: 'center' });
+    }
+  }
+  $('#save').disabled = false;
+}
+
+f.onsubmit = (e) => {
+  e.preventDefault();
+  tried = true;
+  if (Object.keys(check(true)).length) return;
+  const date = F.date.value, start = F.start.value, end = F.end.value;
+  const msg = editing ? 'Booking updated' : 'Booking saved';
+  send({ id: editing, booking: Object.fromEntries(new FormData(f)) }, () => {
+    day = date;
+    render();
+    document.querySelectorAll('#slots .cell').forEach((c) => {
+      if (c.dataset.start >= start && c.dataset.start < end) c.classList.add('flash');
+    });
+    toast(msg);
+  });
+};
+$('#del').onclick = () => confirm('Delete this booking forever?\n(To keep a record, set Status to Cancelled instead.)')
+  && send({ action: 'delete', id: editing }, () => { render(); toast('Booking deleted'); });
+$('#close').onclick = () => $('#dlg').close();
+
+// ---- page events ----
+$('#dates').onclick = (e) => { const b = e.target.closest('[data-day]'); if (b) { day = b.dataset.day; render(); } };
+$('#slots').onclick = (e) => { const b = e.target.closest('[data-start]'); if (b) openForm(null, b.dataset.start); };
+document.addEventListener('click', (e) => {
+  const edit = e.target.closest('[data-edit]');
+  if (edit) openForm(list.find((x) => x.id === edit.dataset.edit));
+  const go = e.target.closest('[data-goto]'); // dashboard day → that day's bookings
+  if (go) { e.preventDefault(); day = go.dataset.goto; location.hash = ''; render(); scrollTo(0, 0); }
+});
+$('#add').onclick = () => openForm();
+
+$('#csv').onclick = () => {
+  const cols = ['date', 'start', 'end', 'name', 'phone', 'screens', 'players', 'advance', 'pending', 'payment', 'status', 'note', 'createdAt'];
+  const cell = (v) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  const rows = [...list].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const csv = [cols.map((c) => (c === 'advance' ? 'paid' : c)), ...rows.map((b) => cols.map((c) => b[c]))].map((r) => r.map(cell).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+  a.download = 'gamezone-bookings.csv';
+  a.click();
+};
+
+// ---- PDF report (the PDF library loads only when asked) ----
+const loadScript = (src) => new Promise((done, fail) => {
+  const s = document.createElement('script');
+  s.src = src;
+  s.onload = done;
+  s.onerror = () => { s.remove(); fail(Error('Could not load the PDF tool. Check the internet and try again.')); };
+  document.head.append(s);
+});
+let pdfLib = null;
+const getPdf = () => (pdfLib ??= loadScript('vendor/jspdf-4.2.1.umd.min.js')
+  .then(() => loadScript('vendor/jspdf-autotable-5.0.9.min.js'))
+  .then(() => window.jspdf.jsPDF)
+  .catch((e) => { pdfLib = null; throw e; }));
+// ponytail: built-in PDF fonts are Latin only, so ₹ → "Rs" and other scripts → "?". Embed a Unicode font if Hindi names matter.
+const pdfText = (s) => String(s ?? '').replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '?');
+const rs = (n) => 'Rs ' + Number(n || 0).toLocaleString('en-IN');
+
+async function downloadPdf() {
+  const btns = document.querySelectorAll('.pdf-btn');
+  btns.forEach((b) => (b.disabled = true));
+  try {
+    const [jsPDF] = await Promise.all([getPdf(), load()]); // load() = latest data from every device
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+    const M = 36, width = doc.internal.pageSize.getWidth(), height = doc.internal.pageSize.getHeight();
+    const live = list.filter(active);
+    const hrs = screenHours(live);
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
+    doc.text('Game Zone - PS5 offer bookings, 17-25 Dec', M, 48);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(100);
+    doc.text(`Downloaded ${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, ${label(hhmm)}`, M, 64);
+    doc.setFontSize(11); doc.setTextColor(0);
+    doc.text(doc.splitTextToSize(`${plural(live.length, 'booking')} (${list.length - live.length} cancelled), ${plural(sum(live, 'players'), 'player')}, `
+      + `${hrs} screen hours (${pct(hrs, CAP * DATES.length)}% of capacity). Received ${rs(sum(live, 'advance'))}. Pending ${rs(sum(live, 'pending'))}.`, width - 2 * M), M, 84);
+
+    const table = (title, head, body, extra = {}) => doc.autoTable({
+      startY: doc.lastAutoTable ? doc.lastAutoTable.finalY + 20 : 110,
+      margin: { left: M, right: M, bottom: 40 },
+      head: [[{ content: title, colSpan: head.length, styles: { fillColor: [16, 8, 32], fontSize: 11 } }], head],
+      body,
+      styles: { fontSize: 9, cellPadding: 4, overflow: 'linebreak' },
+      headStyles: { fillColor: [123, 63, 242], textColor: 255 },
+      alternateRowStyles: { fillColor: [245, 242, 252] },
+      ...extra,
+    });
+
+    const days = DATES.filter((d) => list.some((b) => b.date === d));
+    if (!days.length) doc.text('No bookings yet.', M, 120);
+    for (const d of days) {
+      const rows = list.filter((b) => b.date === d).sort(byTime);
+      const lv = rows.filter(active);
+      table(`${dateOf(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}: ${plural(lv.length, 'booking')}, `
+        + `received ${rs(sum(lv, 'advance'))}, pending ${rs(sum(lv, 'pending'))}`,
+        ['Time', 'Name', 'Phone', 'Screens', 'Players', 'Payment', 'Paid', 'Pending', 'Status', 'Note'],
+        rows.map((b) => [`${label(b.start)} - ${label(b.end)}`, pdfText(b.name), b.phone, b.screens, b.players, b.payment,
+          rs(b.advance), rs(b.pending), b.status, pdfText(b.note)]),
+        {
+          columnStyles: { 0: { cellWidth: 105 }, 1: { cellWidth: 140 }, 2: { cellWidth: 72 }, 3: { cellWidth: 48 }, 4: { cellWidth: 48 },
+            5: { cellWidth: 62 }, 6: { cellWidth: 62 }, 7: { cellWidth: 62 }, 8: { cellWidth: 62 } }, // same columns on every day; Note takes the rest
+          didParseCell: (c) => { if (c.section === 'body' && rows[c.row.index].status === 'Cancelled') c.cell.styles.textColor = 150; },
+        });
+    }
+    const owing = live.filter((b) => b.payment !== 'Full Paid').sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    if (owing.length) {
+      table(`Pending payments: ${rs(sum(owing, 'pending'))} to collect`, ['Name', 'Phone', 'Day', 'Time', 'Payment', 'Pending'],
+        owing.map((b) => [pdfText(b.name), b.phone, shortDay(b.date) + ' Dec', label(b.start), b.payment, b.pending ? rs(b.pending) : 'Amount not set']));
+    }
+
+    const pages = doc.getNumberOfPages();
+    for (let i = 1; i <= pages; i++) {
+      doc.setPage(i); doc.setFontSize(9); doc.setTextColor(120);
+      doc.text(`Game Zone bookings | Page ${i} of ${pages}`, width - M, height - 20, { align: 'right' });
+    }
+    doc.save(`gamezone-bookings-${today}.pdf`);
+    toast('PDF downloaded');
+  } catch (err) {
+    toast(err.message);
+  }
+  btns.forEach((b) => (b.disabled = false));
+}
+document.querySelectorAll('.pdf-btn').forEach((b) => (b.onclick = downloadPdf));
+
+// Keep phones and PC in sync.
+setInterval(() => { if (!$('#dlg').open && !document.hidden) load(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#dlg').open) load(); });
+load();
+</script>
+</body>
+</html>
