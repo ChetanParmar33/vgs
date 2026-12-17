@@ -129,7 +129,7 @@
   }
 
   /* floating button + toast */
-  .fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 5; display: inline-flex; align-items: center; gap: 8px; padding: 14px 20px; border: 1px solid var(--violet-hi); border-radius: 16px; background: var(--violet); color: var(--white); font-size: 16px; font-weight: 700; box-shadow: 0 12px 32px -8px var(--violet); }
+  .fab { position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 5; display: inline-flex; align-items: center; gap: 8px; padding: 14px 20px; border: 1px solid var(--violet-hi); border-radius: 16px; background: var(--violet); color: var(--white); font-size: 16px; font-weight: 700; box-shadow: 0 12px 32px -8px var(--violet); }
   .fab:hover { background: #8a55ff; }
   #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 6; padding: 10px 18px; border-radius: 12px; background: var(--white); color: var(--black); font-weight: 600; opacity: 0; transform: translate(-50%, 10px); transition: opacity .2s, transform .2s; pointer-events: none; }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
